@@ -11,6 +11,53 @@ Linux, then print at home or take the file to a photo kiosk or print shop.
 > print-ready files: kiosk JPEGs, print-shop PDFs with bleed and crop marks,
 > and home-printer PDFs. See [SPEC.md](SPEC.md) for the plan.
 
+[![Watch the 1½-minute demo](docs/media/demo-thumbnail.jpg)](docs/media/printnest-demo.mp4)
+
+▶ **[Watch the 1½-minute demo](docs/media/printnest-demo.mp4)**: a real
+recording of the current app, from picking a product to print-ready PDFs.
+
+| | |
+| --- | --- |
+| ![Book editor with photos auto-filled across a spread](docs/media/book-autofill.jpg) | ![A four-photo layout with sharpness badges](docs/media/book-layout.jpg) |
+| **Auto-fill** places your photos in the order they were taken; spread view shows facing pages. | **Layouts**, crop and zoom, with a sharpness badge on every photo. |
+| ![Designing a book cover across back, spine and front](docs/media/cover.jpg) | ![The export dialog with its design check](docs/media/export-check.jpg) |
+| **Covers** with the spine width worked out from page count and paper. | **Export** with a design check that catches problems first. |
+| ![Choosing a canvas size on the start screen](docs/media/start-screen.jpg) | ![The exported print-shop PDFs with crop marks](docs/media/print-ready-pdfs.jpg) |
+| **Products** with bleed, wrap and safe-zone guides built in. | **Print-ready PDFs** with bleed, crop marks and spine marks. |
+
+The photos in these pictures are generated artwork, not real photos.
+
+## Why PrintNest?
+
+**Compared with Photoshop or Illustrator:** PrintNest is free, and it is
+built for printed products. General design apps don't know what a 20×20 cm
+photo book is, so you set up bleed, the gutter, the spine width and crop
+marks yourself on every page. PrintNest does all of that for you, and adds
+book tools those apps don't have: auto-fill, layouts, sharpness warnings and
+a design check before you print.
+
+**Compared with an online photo book service's own app:** if you make one
+book a year, the service's app is fine. PrintNest is for people who want:
+
+- **Design once, print anywhere.** A service's app only sends orders to that
+  service. A PrintNest PDF can go to any printer that accepts PDF uploads, or
+  to your local print shop, so you can pick on price, quality or what's on
+  sale. Print quality comes from the printer, not the design app: a PDF sent
+  to a professional printer is printed the same way as a book ordered through
+  an app.
+- **Your design, kept forever.** Online services can delete old projects,
+  change their app or close. A PrintNest project is ordinary files on your
+  computer that you can reprint in ten years.
+- **Cheap prints, posters and canvases.** Get files at exactly the right size
+  for a photo kiosk or a local canvas shop, without surprise cropping.
+- **Privacy.** Nothing is uploaded just to design. Your photos stay on your
+  computer until you choose where to print.
+
+**Honest limits:** printing and binding a photo book at home usually costs
+about as much as ordering one, and won't look as good. For books, PrintNest
+is the design tool; a printer does the printing. Home printing makes most
+sense for prints, cards, calendars and test proofs.
+
 ## Privacy and security promise
 
 PrintNest opens files, edits them and writes files. **It has no other way to

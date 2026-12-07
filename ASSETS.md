@@ -11,6 +11,7 @@ OFL-1.1, MIT, Apache-2.0. Anything else needs a maintainer decision first.
 | `tests/fixtures/rotated-64x48.jpg` | Original (generated gradient + EXIF orientation tag) | MIT OR Apache-2.0 | Test fixture only, not shipped |
 | `tests/fixtures/gradient*-40x30.{png,webp,tiff}` | Original (generated gradients) | MIT OR Apache-2.0 | Fuzz seeds / test fixtures, not shipped |
 | `tests/fixtures/dated-48x32.jpg` | Original (generated solid colour with a made-up capture date) | MIT OR Apache-2.0 | Test fixture, not shipped |
+| `docs/media/*.jpg`, `docs/media/printnest-demo.mp4` | Original: screen recordings and screenshots of PrintNest, made with generated landscape artwork (no real photos). The video's titles use Inter (OFL-1.1) drawn as pixels; its music is original synthesised audio | MIT OR Apache-2.0 | README and documentation only, not shipped in the app |
 | `tests/golden/*.png` | Original (rendered by PrintNest from a generated gradient and the bundled fonts) | MIT OR Apache-2.0 | Golden test references, not shipped |
 
 No images or templates are bundled in the app yet.
