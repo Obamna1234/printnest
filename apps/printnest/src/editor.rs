@@ -269,12 +269,15 @@ impl Editor {
             .collect();
         // In the order the photos were taken (EXIF date); photos without a
         // date follow in file-name order (camera names count up).
-        let mut unused: Vec<SafePath> = self
+        // Photos that can't be opened are left in the tray, not put on pages.
+        let (unused, unreadable): (Vec<SafePath>, Vec<SafePath>) = self
             .library
             .list()
             .into_iter()
             .filter(|k| !used.contains(k.as_str()))
-            .collect();
+            .partition(|k| !self.library.get(k.as_str()).is_some_and(|p| p.unreadable));
+        let skipped = unreadable.len();
+        let mut unused = unused;
         unused.sort_by_key(|k| {
             let taken = self.library.get(k.as_str()).and_then(|p| p.taken);
             (taken.unwrap_or(u64::MAX), k.as_str().to_owned())
@@ -296,9 +299,14 @@ impl Editor {
             })
             .collect();
         if photos.is_empty() {
-            self.status = "Add photos first: auto-fill uses the photos in the tray that aren't \
-                           on a page yet."
-                .into();
+            self.status = if skipped > 0 {
+                "The photos left in the tray can't be opened, so there's nothing to auto-fill."
+                    .into()
+            } else {
+                "Add photos first: auto-fill uses the photos in the tray that aren't on a page \
+                 yet."
+                    .into()
+            };
             return;
         }
         let before = self.project.clone();
@@ -336,6 +344,11 @@ impl Editor {
                 format!("Placed {n} photo(s); {l} didn't fit (add pages, or fill pages by hand).")
             }
         };
+        if skipped > 0 {
+            self.status.push_str(&format!(
+                " Skipped {skipped} file(s) that can't be opened as photos."
+            ));
+        }
     }
 
     fn checkpoint(&mut self) {

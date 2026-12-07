@@ -64,6 +64,8 @@ pub struct Photo {
     pub size: Option<(u32, u32)>,
     /// When it was taken (EXIF, `YYYYMMDDHHMMSS`), once checked.
     pub taken: Option<u64>,
+    /// The file couldn't be opened as a photo (checked in the sandbox).
+    pub unreadable: bool,
     last_used: u64,
     /// Ticket of the decode in flight; answers with another ticket are
     /// stale (e.g. for a photo that has since been renamed) and ignored.
@@ -208,6 +210,7 @@ impl Library {
                     origin,
                     size: None,
                     taken: None,
+                    unreadable: false,
                     last_used: 0,
                     ticket: 0,
                 },
@@ -277,13 +280,20 @@ impl Library {
                         bytes,
                     }
                 }
-                Err(e) => State::Failed(e),
+                Err(e) => {
+                    photo.unreadable = true;
+                    State::Failed(e)
+                }
             };
         }
         while let Ok((key, info)) = self.probed.try_recv() {
-            if let (Some((_, photo)), Some(info)) = (self.photos.get_mut(&key), info) {
-                photo.size = photo.size.or(Some((info.width, info.height)));
-                photo.taken = photo.taken.or(info.taken);
+            match (self.photos.get_mut(&key), info) {
+                (Some((_, photo)), Some(info)) => {
+                    photo.size = photo.size.or(Some((info.width, info.height)));
+                    photo.taken = photo.taken.or(info.taken);
+                }
+                (Some((_, photo)), None) => photo.unreadable = true,
+                (None, _) => {}
             }
         }
         self.evict();
