@@ -61,6 +61,22 @@ pub enum DocError {
     Project(#[from] ProjectError),
     #[error("{0}")]
     Photo(#[from] SandboxError),
+    #[error(
+        "not a photo: only JPEG, PNG, WebP and TIFF files can be added, and not shortcuts (links) to other files"
+    )]
+    NotAPhoto,
+}
+
+/// Whether `bytes` start like a JPEG, PNG, WebP or TIFF file. Checked before
+/// a file is copied into a project, so a file that only pretends to be a
+/// photo (for example a link to a private file) is never copied.
+#[must_use]
+pub fn looks_like_photo(bytes: &[u8]) -> bool {
+    bytes.starts_with(b"\xff\xd8\xff")
+        || bytes.starts_with(b"\x89PNG\r\n\x1a\n")
+        || (bytes.starts_with(b"RIFF") && bytes.get(8..12) == Some(b"WEBP".as_slice()))
+        || bytes.starts_with(b"II*\0")
+        || bytes.starts_with(b"MM\0*")
 }
 
 fn io(e: impl std::fmt::Display) -> DocError {
@@ -191,7 +207,19 @@ impl ProjectFolder {
         if fs::symlink_metadata(&target).is_ok() {
             return Err(DocError::Exists);
         }
+        // Never copy through a link: a "photo" that is really a link to a
+        // private file must not end up inside a project someone may share.
+        if fs::symlink_metadata(source)
+            .map_err(io)?
+            .file_type()
+            .is_symlink()
+        {
+            return Err(DocError::NotAPhoto);
+        }
         let bytes = read_capped(source)?;
+        if !looks_like_photo(&bytes) {
+            return Err(DocError::NotAPhoto);
+        }
         if let Some(parent) = target.parent() {
             fs::create_dir_all(parent).map_err(io)?;
             // Re-check after creating directories.
@@ -635,8 +663,8 @@ mod tests {
         let folder = ProjectFolder::create(&base, "P").unwrap();
         let a = base.join("a.jpg");
         let b = base.join("b.jpg");
-        fs::write(&a, b"AAA").unwrap();
-        fs::write(&b, b"BBB").unwrap();
+        fs::write(&a, b"\xff\xd8\xffAAA").unwrap();
+        fs::write(&b, b"\xff\xd8\xffBBB").unwrap();
         let dest = SafePath::new("photos/x.jpg").unwrap();
         folder.import_photo(&dest, &a).unwrap();
         // A second import to the same name is refused, never silently reused.
@@ -644,7 +672,53 @@ mod tests {
             folder.import_photo(&dest, &b),
             Err(DocError::Exists)
         ));
-        assert_eq!(folder.read_photo(&dest).unwrap(), b"AAA");
+        assert_eq!(folder.read_photo(&dest).unwrap(), b"\xff\xd8\xffAAA");
+        let _ = fs::remove_dir_all(&base);
+    }
+
+    #[test]
+    fn import_refuses_links_and_non_photos() {
+        let base = tmp("notphoto");
+        let folder = ProjectFolder::create(&base, "P").unwrap();
+        let secret = base.join("id_secret");
+        fs::write(&secret, b"-----BEGIN PRIVATE KEY-----").unwrap();
+        let dest = SafePath::new("photos/x.jpg").unwrap();
+        // A text file renamed to .jpg is refused.
+        let fake = base.join("fake.jpg");
+        fs::write(&fake, b"-----BEGIN PRIVATE KEY-----").unwrap();
+        assert!(matches!(
+            folder.import_photo(&dest, &fake),
+            Err(DocError::NotAPhoto)
+        ));
+        #[cfg(unix)]
+        {
+            // A link to a real photo is refused too: links are never followed.
+            let real = base.join("real.jpg");
+            fs::write(&real, b"\xff\xd8\xffok").unwrap();
+            let link = base.join("link.jpg");
+            std::os::unix::fs::symlink(&real, &link).unwrap();
+            assert!(matches!(
+                folder.import_photo(&dest, &link),
+                Err(DocError::NotAPhoto)
+            ));
+            let link2 = base.join("link2.jpg");
+            std::os::unix::fs::symlink(&secret, &link2).unwrap();
+            assert!(matches!(
+                folder.import_photo(&dest, &link2),
+                Err(DocError::NotAPhoto)
+            ));
+        }
+        assert!(!folder.root().join("photos/x.jpg").exists());
+        for good in [
+            b"\x89PNG\r\n\x1a\n....".as_slice(),
+            b"RIFF\0\0\0\0WEBPVP8 ",
+            b"II*\0....",
+            b"MM\0*....",
+        ] {
+            assert!(looks_like_photo(good));
+        }
+        assert!(!looks_like_photo(b"RIFF\0\0\0\0WAVE"));
+        assert!(!looks_like_photo(b""));
         let _ = fs::remove_dir_all(&base);
     }
 
