@@ -557,6 +557,19 @@ fn check_colour(c: &str) -> Result<(), String> {
 mod tests {
     use super::*;
 
+    #[test]
+    fn deeply_nested_json_is_rejected_without_crashing() {
+        // A hostile project file must fail cleanly, never overflow the stack.
+        let deep = format!("{}{}", "[".repeat(200_000), "]".repeat(200_000));
+        for text in [
+            format!(r#"{{"format":"{FORMAT}","schema_version":1,"x":{deep}}}"#),
+            format!(r#"{{"x":{deep},"format":"{FORMAT}"}}"#),
+            deep.clone(),
+        ] {
+            assert!(Project::from_json(&text, &cat()).is_err());
+        }
+    }
+
     fn cat() -> Catalogue {
         Catalogue::builtin().expect("valid")
     }
